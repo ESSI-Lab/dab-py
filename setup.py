@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="dab_py",
-    version="1.1.0",
+    version="2.0.0",
     packages=find_packages(),
     install_requires=[
         "requests",
@@ -10,8 +10,8 @@ setup(
         "matplotlib"
     ],
     license="AGPL-3.0",
-    author="Alun Sagara Putra (CNR Internship)",
-    description="A Python client for DAB Terms API and DAB API (WHOS / HIS-Central API)",
+    author="ESSI-Lab",
+    description="A Python client for DAB APIs",
     long_description=open("README.md", encoding="utf-8").read(),
     long_description_content_type="text/markdown",
     url="https://github.com/ESSI-Lab/dab-py/tree/main",

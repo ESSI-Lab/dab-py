@@ -1,7 +1,7 @@
 # DAB Pythonic Client (dab-py)
 A Python client for DAB functionalities, including DAB Terms API and WHOS API.
 
-## Installation (1.1.0)
+## Installation (1.2.0)
 Install the core package (includes `pandas` and `matplotlib`):
 ```bash
 pip install --upgrade dab-py
@@ -40,7 +40,14 @@ if __name__ == "__main__":
 ## DAB API `om_api: DABClient, WHOSClient, HISCentralClient, Constraints, DownloadConstraints`
 This notebook and module provide programmatic access to DAB services (currently WHOS and HIS-Central) via the OGC OM-JSON API. The API is documented and available for testing here: https://gs-service-preproduction.geodab.eu/gs-service/om-api/
 - **WHOS:** https://whos.geodab.eu/gs-service/om-api
-- **HIS-Central:** https://his-central.geodab.eu/gs-service/om-api/
+- **HIS-Central:** https://www.hiscentral.isprambiente.gov.it/gs-service/om-api/
+
+### What's new in 1.2.0
+- **Keycloak accounts** (bearer token): log in from scripts with the device login (`client.login()`); access tokens are refreshed automatically and can be kept between sessions with `token_file`. Personal tokens in the URL path keep working as before.
+- New **properties** operation: `client.get_properties()` lists the available properties, `client.get_properties("country")` lists the values with their occurrences (also `provider`, `observedProperty`, `format`, `predefinedSearchArea`, ...).
+- New constraints: `featureName`, `predefinedSearchArea` (replaces the deprecated `predefinedLayer`), `includeData`, `useCache` (observations).
+- Query values are now URL-encoded (e.g. observed property names with spaces).
+- `HISCentralClient` now points to `https://www.hiscentral.isprambiente.gov.it`.
 ### Features
 - Generic DAB client (`DABClient`) for core functionality shared across services. 
 - Service-specific subclasses (`WHOSClient`, `HISCentralClient`) for convenient instantiation with the correct base URL.
@@ -60,6 +67,36 @@ This notebook and module provide programmatic access to DAB services (currently 
 
 ### Usage
 The tutorial is accessible through our Jupyter Notebook demo: https://github.com/ESSI-Lab/dab-pynb.
+
+**0. AUTHENTICATION**
+```bash
+from dabpy import *
+
+# a) Users with a personal token (token sent in the URL path)
+client = HISCentralClient(token="my-token")
+
+# b) Users registered in Keycloak (access token sent in the Authorization header)
+client = HISCentralClient(token_file="~/.dabpy/his-central-tokens.json")  # token_file is optional
+client.login()   # prints a URL: open it in a browser, log in and approve
+# for long running scripts: client.login(scope="openid offline_access")
+
+# Any DAB server and view
+client = DABClient(view="whos", server_url="https://whos.geodab.eu")
+client.login()
+
+# c) An access token obtained elsewhere (not refreshed)
+client = DABClient(view="his-central", server_url="https://www.hiscentral.isprambiente.gov.it",
+                   access_token="eyJhbGciOi...")
+```
+The token file contains credentials: keep it private.
+
+**1.0 GET PROPERTIES**
+```bash
+props = client.get_properties()            # available property names
+display(props.to_df())
+countries = client.get_properties("country", Constraints(provider="my-provider"))
+display(countries.to_df())                 # values with observation counts
+```
 
 **1. GET DATA (FEATURES AND OBSERVATIONS)**
 ```bash

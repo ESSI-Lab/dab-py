@@ -5,6 +5,15 @@ from IPython.display import display
 token = "my-token"  # replace with your actual token
 view = "whos" # replace with 'whos' or 'his-central'
 client = DABClient(token=token, view=view)
+# (or) Keycloak account: client = DABClient(view=view, server_url="https://whos.geodab.eu"); client.login()
+
+# ----------------------------
+# 0. PROPERTIES
+# ----------------------------
+props = client.get_properties()
+display(props.to_df())
+countries = client.get_properties("country")
+display(countries.to_df())
 
 # ----------------------------
 # 1. GET DATA (FEATURES AND OBSERVATIONS)
