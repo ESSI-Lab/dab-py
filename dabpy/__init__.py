@@ -7,7 +7,7 @@ from .om_api import (DABClient, WHOSClient, HISCentralClient, Feature, Observati
 from .constraints import Constraints, DownloadConstraints
 from .auth import KeycloakAuth, AuthenticationError
 
-__version__ = "1.2.0"
+__version__ = "2.0.1"
 
 # Define what users can import directly
 __all__ = [

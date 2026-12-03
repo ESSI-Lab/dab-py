@@ -1,7 +1,7 @@
 # DAB Pythonic Client (dab-py)
 A Python client for DAB functionalities, including DAB Terms API and WHOS API.
 
-## Installation (1.2.0)
+## Installation (2.0.1)
 Install the core package (includes `pandas` and `matplotlib`):
 ```bash
 pip install --upgrade dab-py
@@ -42,7 +42,7 @@ This notebook and module provide programmatic access to DAB services (currently 
 - **WHOS:** https://whos.geodab.eu/gs-service/om-api
 - **HIS-Central:** https://www.hiscentral.isprambiente.gov.it/gs-service/om-api/
 
-### What's new in 1.2.0
+### What's new in 2.0.0
 - **Keycloak accounts** (bearer token): log in from scripts with the device login (`client.login()`); access tokens are refreshed automatically and can be kept between sessions with `token_file`. Personal tokens in the URL path keep working as before.
 - New **properties** operation: `client.get_properties()` lists the available properties, `client.get_properties("country")` lists the values with their occurrences (also `provider`, `observedProperty`, `format`, `predefinedSearchArea`, ...).
 - New constraints: `featureName`, `predefinedSearchArea` (replaces the deprecated `predefinedLayer`), `includeData`, `useCache` (observations).
