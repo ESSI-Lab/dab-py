@@ -166,6 +166,16 @@ display(obs_points_df)
 client.plot_observation(obs_with_data, "Example of Time-series, custom your own title")
 ```
 
+**Command line demo (HIS-Central)**
+
+[examples/his_central_demo.py](examples/his_central_demo.py) runs the same steps as the HIS-Central notebook (login, properties, features, observations, data points and plot) from the command line:
+```bash
+python examples/his_central_demo.py                       # HIS-Central account: open the printed link and approve
+python examples/his_central_demo.py --token-file ~/.dabpy/his-central-tokens.json --next-page --save-plot plot.png --csv points.csv
+HIS_CENTRAL_TOKEN=my-token python examples/his_central_demo.py   # personal token
+python examples/his_central_demo.py --help                # all the options (bbox, observed property, time range, ...)
+```
+
 **2. DOWNLOAD DATA OBSERVATIONS** _(APPLICABLE ONLY FOR HIS-CENTRAL SERVER AT THE MOMENT)_
 ```bash
 from dabpy import *
