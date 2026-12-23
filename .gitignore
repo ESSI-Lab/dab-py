@@ -1,2 +1,7 @@
 /dab_py.egg-info/
 /dist/
+/.venv/
+/venv/
+/.idea/
+/.project
+/.pydevproject
