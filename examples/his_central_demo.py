@@ -12,7 +12,10 @@ Discovers and accesses HIS-Central data through the DAB O&M API:
 
 Authentication:
   * HIS-Central account (default): a link is printed; open it in a browser,
-    log in and approve. Use --token-file to keep the login between runs.
+    log in and approve. Use --token-file to keep the login between runs, and
+    --offline for a login that lasts (Keycloak removes it after a period without use).
+    With --no-interactive (scheduled runs) the script never asks to log in: if the
+    saved login is missing or no longer valid it exits at once with exit code 2.
   * personal token: set the HIS_CENTRAL_TOKEN environment variable
     (not passed on the command line, so it does not end up in the shell history).
 
@@ -20,6 +23,8 @@ Examples:
   python his_central_demo.py
   python his_central_demo.py --token-file ~/.dabpy/his-central-tokens.json
   HIS_CENTRAL_TOKEN=... python his_central_demo.py --next-page --save-plot plot.png
+  # scheduled runs (cron): log in once by hand with --offline, then
+  python his_central_demo.py --token-file ~/.dabpy/his-central-tokens.json --no-interactive --no-plot
   python his_central_demo.py --bbox 41.777 12.392 41.832 12.456 --observed-property "" --ontology ""
 """
 
@@ -62,6 +67,9 @@ def parse_args():
                       help="request a long lived refresh token (offline_access scope)")
     auth.add_argument("--open-browser", action="store_true",
                       help="open the login link in the browser automatically")
+    auth.add_argument("--no-interactive", action="store_true",
+                      help="for scheduled runs: use only the login saved in --token-file and exit "
+                           "with code 2 if it is missing or no longer valid, instead of asking to log in")
 
     q = p.add_argument_group("constraints (step 2.3)")
     q.add_argument("--bbox", nargs=4, type=float, metavar=("SOUTH", "WEST", "NORTH", "EAST"),
@@ -95,6 +103,9 @@ def parse_args():
 
 def main():
     args = parse_args()
+    if args.no_interactive and not args.token_file and not os.environ.get("HIS_CENTRAL_TOKEN"):
+        print("--no-interactive needs --token-file (or HIS_CENTRAL_TOKEN).", file=sys.stderr)
+        return 2
 
     # 2.2: Initialize the HIS-Central client (authentication & view)
     token = os.environ.get("HIS_CENTRAL_TOKEN")
@@ -104,7 +115,7 @@ def main():
     else:
         client = HISCentralClient(view="his-central", token_file=args.token_file)
         scope = "openid offline_access" if args.offline else "openid"
-        client.login(scope=scope, open_browser=args.open_browser)
+        client.login(scope=scope, open_browser=args.open_browser, interactive=not args.no_interactive)
 
     # 2.2.1: Explore the available properties
     if not args.skip_properties:

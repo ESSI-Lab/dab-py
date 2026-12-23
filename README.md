@@ -1,7 +1,7 @@
 # DAB Pythonic Client (dab-py)
 A Python client for DAB functionalities, including DAB Terms API and WHOS API.
 
-## Installation (2.0.1)
+## Installation
 Install the core package (includes `pandas` and `matplotlib`):
 ```bash
 pip install --upgrade dab-py
@@ -79,6 +79,8 @@ client = HISCentralClient(token="my-token")
 client = HISCentralClient(token_file="~/.dabpy/his-central-tokens.json")  # token_file is optional
 client.login()   # prints a URL: open it in a browser, log in and approve
 # for long running scripts: client.login(scope="openid offline_access")
+# scheduled jobs: use only the saved login, raise AuthenticationError at once if it is no longer valid
+# client.login(interactive=False)
 
 # Any DAB server and view
 client = DABClient(view="whos", server_url="https://whos.geodab.eu")
@@ -175,6 +177,13 @@ python examples/his_central_demo.py --token-file ~/.dabpy/his-central-tokens.jso
 HIS_CENTRAL_TOKEN=my-token python examples/his_central_demo.py   # personal token
 python examples/his_central_demo.py --help                # all the options (bbox, observed property, time range, ...)
 ```
+
+**Scheduled runs (e.g. cron):** log in once by hand with `--offline --token-file FILE`, then schedule the script with `--token-file FILE --no-interactive`. It reuses and refreshes the saved login without asking; if the saved login is missing or no longer valid (e.g. unused for longer than the Keycloak offline session timeout, 30 days by default) it exits at once with exit code 2 instead of waiting for a browser login, so the scheduler can report the failure. Then log in by hand again. Keep the token file private: it is a long lived credential.
+```bash
+python examples/his_central_demo.py --token-file ~/.dabpy/his-central-tokens.json --offline       # once, interactive
+python examples/his_central_demo.py --token-file ~/.dabpy/his-central-tokens.json --no-interactive --no-plot --csv points.csv
+```
+In your own scripts, the same is `client.login(interactive=False)`.
 
 **2. DOWNLOAD DATA OBSERVATIONS** _(APPLICABLE ONLY FOR HIS-CENTRAL SERVER AT THE MOMENT)_
 ```bash

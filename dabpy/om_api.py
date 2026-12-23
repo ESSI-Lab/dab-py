@@ -383,25 +383,37 @@ class DABClient:
         return self.server_url + BEARER_PATH.format(view=self.view)
 
     # --- Authentication ---
-    def login(self, scope="openid", open_browser=False, token_file=None, verbose=True):
+    def login(self, scope="openid", open_browser=False, token_file=None, verbose=True,
+              interactive=True):
         """
         Log in with a Keycloak account (device login): open the printed URL in a
         browser, log in and approve. Use ``scope="openid offline_access"`` for
         long running scripts. Tokens are refreshed automatically afterwards.
+
+        With ``interactive=False`` (scheduled jobs) only the saved tokens are used:
+        if they are missing or no longer valid, AuthenticationError is raised at once
+        instead of starting a device login that nobody would approve.
         """
         if self.token:
             raise RuntimeError("This client uses a personal token: login() is not needed.")
         token_file = token_file or self.token_file
         if not isinstance(self.auth, KeycloakAuth):
             self.auth = KeycloakAuth.from_server(self.server_url, scope=scope, token_file=token_file)
+        reason = self.auth.load_problem or "no saved login"
         if self.auth.is_logged_in:
             try:
                 self.auth.get_access_token()
+                if self.auth.is_expired:
+                    raise AuthenticationError("the saved access token has expired")
                 if verbose:
                     print("Already logged in (saved tokens).")
                 return self.auth
-            except AuthenticationError:
-                pass
+            except AuthenticationError as e:
+                reason = str(e)
+        if not interactive:
+            where = f" (token file: {self.auth.token_file})" if self.auth.token_file else ""
+            raise AuthenticationError(
+                f"Login required: {reason}{where}. Log in interactively once to renew the saved login.")
         self.auth.login(open_browser=open_browser, verbose=verbose)
         self.base_url = self._build_base_url()
         return self.auth
@@ -425,7 +437,10 @@ class DABClient:
         """Send an authenticated request; refresh the access token once on HTTP 401."""
         resp = requests.request(method, url, headers=self._headers(), **kwargs)
         if resp.status_code == 401 and isinstance(self.auth, KeycloakAuth) and self.auth.refresh_token:
-            self.auth.refresh()
+            try:
+                self.auth.refresh()
+            except AuthenticationError as e:
+                raise AuthenticationError(f"Access token refused and {e}: call client.login() again.") from e
             resp = requests.request(method, url, headers=self._headers(), **kwargs)
         if resp.status_code == 401:
             reason = resp.headers.get("WWW-Authenticate", "")

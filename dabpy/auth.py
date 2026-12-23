@@ -68,6 +68,7 @@ class KeycloakAuth:
         self.expires_at = None          # unknown when tokens are given explicitly
         self.refresh_expires_at = None
         self.token_file = Path(token_file).expanduser() if token_file else None
+        self.load_problem = None        # why the token file could not be used, if so
         if self.token_file and not access_token and not refresh_token:
             self._load_tokens()
 
@@ -163,8 +164,7 @@ class KeycloakAuth:
             "refresh_token": self.refresh_token,
         }, timeout=30)
         if resp.status_code != 200:
-            raise AuthenticationError(
-                f"Unable to refresh the access token ({_describe(resp)}): call login() again.")
+            raise AuthenticationError(f"unable to refresh the access token ({_describe(resp)})")
         self._store(resp.json())
         return self.access_token
 
@@ -188,6 +188,11 @@ class KeycloakAuth:
     @property
     def is_logged_in(self):
         return bool(self.access_token or self.refresh_token)
+
+    @property
+    def is_expired(self):
+        """True when the access token is known to be expired."""
+        return self.expires_at is not None and time.time() >= self.expires_at
 
     def logout(self):
         """Forget the tokens (and delete the token file, if any)."""
@@ -224,14 +229,18 @@ class KeycloakAuth:
 
     def _load_tokens(self):
         if not self.token_file.exists():
+            self.load_problem = "the token file does not exist"
             return
         try:
             data = json.loads(self.token_file.read_text())
-        except (OSError, ValueError):
+        except (OSError, ValueError) as e:
+            self.load_problem = f"the token file cannot be read ({e})"
             return
         if data.get("issuer") != self.issuer:
+            self.load_problem = "the token file belongs to another server"
             return
         if data.get("refresh_expires_at") and time.time() > data["refresh_expires_at"]:
+            self.load_problem = "the saved login has expired"
             return  # stale: a new login is needed
         self.access_token = data.get("access_token")
         self.refresh_token = data.get("refresh_token")
